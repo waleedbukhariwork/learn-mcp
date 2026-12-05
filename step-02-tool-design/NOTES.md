@@ -42,13 +42,13 @@ KV namespace: `learn-mcp-step-02-notes` (binding `NOTES`).
 
 ## Practice questions
 
-Practice: _(answer on your own first, then write your line here, e.g. `1 B, 2 A, 3 C, …`)_
+Practice: 1 B, 2 A, 3 C, 4 D, 5 A, 6 B, 7 D, 8 A, 9 C, 10 D
 
 ## Reflection
 
-- What I learned:
-- What was hard, and how I got past it:
-- What I will learn next on my own:
+- What I learned: the model reads a tool's text `content`, not its `structuredContent` (that is for widgets). My `list_notes` returned only a count in text, so Claude could not see the notes until I put the titles and ids in the text.
+- What was hard, and how I got past it: `instructions` belongs in `McpServer`'s options, not its server info, which failed the typecheck until I checked the installed SDK types. I also learned that `NODE_ENV=production` makes npm skip dev dependencies.
+- What I will learn next on my own: how annotations change a host's confirmation behaviour, and how to shape output that serves both the model and a UI.
 
 ## Status
 
