@@ -1,47 +1,31 @@
-# Bad vs good tool design
+# Bad and good tool design
 
-`src/bad-example.ts` holds a deliberately bad version of the notes tool. It is never
-registered on the server; it exists only for this comparison.
+`src/bad-example.ts` has a bad version of the notes tool. It is never added to the server. It is only here for this comparison.
 
 ## The bad version
 
-```
-notes(data: string) -> the same string back
-```
+`notes(data: string)` returns the same string back.
 
-One tool does everything: create, list, get and delete. There is no description, the
-only field is a free string, the result has no shape, and there are no annotations.
+One tool does everything: create, list, get and delete. There is no description. The only input is a free string. The result has no shape. There are no annotations.
 
 ## The good version
 
-Four tools, each with one job:
+Four tools, one job each.
 
-| Tool | Description tells the model when to use it | Schema | Annotations |
+| Tool | What it does | Input | Annotation |
 | --- | --- | --- | --- |
-| `create_note` | save a new note | `title` (1–120), `body` (1–4000) | not read-only |
-| `list_notes` | see notes / find one | `limit` (1–50), `cursor?` | `readOnlyHint` |
-| `get_note` | read one note in full | `id` | `readOnlyHint` |
-| `delete_note` | remove one note, irreversible | `id` | `destructiveHint` |
+| `create_note` | Save a note | `title` 1 to 120, `body` 1 to 4000 | not read only |
+| `list_notes` | List summaries | `limit` 1 to 50, `cursor` | `readOnlyHint` |
+| `get_note` | Read one note | `id` | `readOnlyHint` |
+| `delete_note` | Delete one note | `id` | `destructiveHint` |
 
-Each returns `structuredContent` that matches an `outputSchema`, plus a short text
-summary.
+Each one returns `structuredContent` that matches an `outputSchema`, plus a short text summary.
 
-## Why the good version is called correctly more often
+## Why the good version is picked more often
 
-1. **The model chooses tools from their names and descriptions, not the code.** A tool
-   called `notes` with no description does not say when to use it. `create_note`, with
-   a description that starts "Save a new account note…", does.
-2. **Some clients search tools by the user's words.** claude.ai can load a connector's
-   tools on demand and show only the matches. A vague name like `notes` may never be
-   matched; `list_notes` or `create_note` uses words users actually type.
-3. **A loose `data: string` forces the model to invent structure.** Typed fields with
-   limits make an invalid call fail early and clearly, instead of silently storing junk.
-4. **Without annotations the host cannot protect the user.** `delete_note` is marked
-   `destructiveHint`, so the host can ask before running it, while `list_notes` is
-   `readOnlyHint`, so it can run without a prompt.
-5. **A shaped result is usable by both the model and the UI.** Returning
-   `structuredContent` plus a text summary lets a widget read fields reliably and keeps
-   the answer readable for a person.
-6. **Errors can be recovered from.** When an id does not exist, `get_note` returns a
-   message that says what to do next (`list_notes`), rather than opaque text the model
-   misreads as the server being down.
+1. The model picks tools by name and description, not by code. A tool called `notes` with no description does not say when to use it. `create_note` does.
+2. Some clients search tool names for the user's words. claude.ai can show only the tools that match. A vague name like `notes` may never match. `create_note` and `list_notes` use words users type.
+3. A loose `data: string` makes the model guess the structure. Typed fields with limits fail early and clearly.
+4. Without annotations the host cannot protect the user. `delete_note` is marked `destructiveHint`, so the host can ask first. `list_notes` is `readOnlyHint`, so it can run without a prompt.
+5. A shaped result works for the model and for a UI. `structuredContent` gives a widget fields it can read, and the text summary stays readable.
+6. Errors should be recoverable. When an id does not exist, `get_note` tells the model to use `list_notes`. It does not return opaque text.
